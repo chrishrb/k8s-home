@@ -3,7 +3,9 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: home-assistant
+  # Not "home-assistant": the operator owns an HTTPRoute named after the CR and
+  # deletes it while spec.gateway is disabled.
+  name: home-assistant-external
 spec:
   parentRefs:
     - name: external
