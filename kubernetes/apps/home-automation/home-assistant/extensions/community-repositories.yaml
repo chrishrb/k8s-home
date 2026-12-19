@@ -1,0 +1,44 @@
+---
+# Installed by the operator without HACS. It needs the API token Secret
+# home-assistant-homeassistant-api-token (key `token`); until it exists these
+# report TokenNotAvailable.
+# - integration: copied into /config/custom_components/<domain> by an init
+#   container; the HA pod restarts to load it.
+# - plugin: written to /config/www/community/<file>.js and registered as the
+#   Lovelace resource /local/community/<file>.js, no restart.
+# `ref` is a pinned tag (the operator never resolves "latest"); Renovate bumps it.
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistantCommunityRepository
+metadata:
+  name: scheduler-component
+spec:
+  homeAssistantRef:
+    name: home-assistant
+  category: integration
+  repository: nielsfaber/scheduler-component
+  # renovate: datasource=github-releases depName=nielsfaber/scheduler-component
+  ref: v3.3.9
+---
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistantCommunityRepository
+metadata:
+  name: scheduler-card
+spec:
+  homeAssistantRef:
+    name: home-assistant
+  category: plugin
+  repository: nielsfaber/scheduler-card
+  # renovate: datasource=github-releases depName=nielsfaber/scheduler-card
+  ref: v4.0.20
+---
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistantCommunityRepository
+metadata:
+  name: lovelace-mushroom
+spec:
+  homeAssistantRef:
+    name: home-assistant
+  category: plugin
+  repository: piitaya/lovelace-mushroom
+  # renovate: datasource=github-releases depName=piitaya/lovelace-mushroom
+  ref: v5.4.0

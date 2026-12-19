@@ -27,3 +27,26 @@ spec:
   wait: true
   interval: 30m
   timeout: 5m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app home-assistant-extensions
+  namespace: flux-system
+spec:
+  targetNamespace: home-automation
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  path: "./kubernetes/apps/home-automation/home-assistant/extensions"
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  dependsOn:
+    - name: home-assistant
+  prune: true
+  # The repositories stay not-Ready until the API token Secret exists (after the
+  # restore), so don't let that fail this Kustomization.
+  wait: false
+  interval: 30m
+  timeout: 5m

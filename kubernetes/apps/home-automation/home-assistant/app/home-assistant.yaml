@@ -1,7 +1,17 @@
 ---
-# The operator renders this into a ConfigMap mounted at /config/configuration.yaml;
-# edits made inside the pod are reverted. On HA 2026.8+ it applies the `http:`
-# section through the HA API instead of writing it to the file.
+# Reference: https://przemekhys.github.io/homeassistant-operator/reference/api/
+#
+# The operator renders `configuration` into a ConfigMap mounted at
+# /config/configuration.yaml (edits inside the pod are reverted) and:
+# - appends `automation/scene/script: !include <x>.yaml` when missing,
+# - on HA 2026.8+ applies `http:` through the HA API and leaves it out of the
+#   file (fixes the http `deprecated_yaml` repair; YAML http stops working in
+#   2027.2),
+# - keeps custom tags (!include, !secret) as it edits the YAML as a node tree.
+# Of the typed sections only `recorder` is rendered in v1.8.0; `http`, `logger`
+# and `mqtt` are accepted but ignored, so those stay in the raw configuration.
+# The MQTT broker itself is a UI config entry restored from the backup; only
+# the YAML-defined MQTT entities live here.
 apiVersion: ha.homeassistant.io/v1
 kind: HomeAssistantConfiguration
 metadata:
@@ -9,65 +19,49 @@ metadata:
 spec:
   homeAssistantRef:
     name: home-assistant
+  reloadStrategy: auto
   configuration: |
-    # Loads default set of integrations. Do not remove.
     default_config:
 
-    # Load frontend themes from the themes folder
-    frontend:
-      themes: !include_dir_merge_named themes
-
-    automation: !include automations.yaml
-    script: !include scripts.yaml
-    scene: !include scenes.yaml
-
     http:
+      # Requests arrive through the Cilium gateway on the node.
       use_x_forwarded_for: true
       trusted_proxies:
         - 109.205.183.14
         - 127.0.0.1
         - ::1
 
-    # Text to speech
     tts:
       - platform: google_translate
 
-    ###########
-    ## Hoval ##
-    ###########
-    #
+    # Hoval ventilation (hoval-gw publishes to EMQX)
     mqtt:
       sensor:
-      - name: "Aussenluft"
-        state_topic: "hoval-gw/temperature_outside_air/status"
-        qos: 0
-        unit_of_measurement: "ºC"
-        icon: mdi:thermometer
-
-      - name: "Abluft"
-        state_topic: "hoval-gw/temperature_exhaust_air/status"
-        qos: 0
-        unit_of_measurement: "ºC"
-        icon: mdi:home-thermometer
-
-      - name: "Zuluft"
-        state_topic: "hoval-gw/esp32/temperature/device0"
-        unit_of_measurement: "ºC"
-        icon: mdi:thermometer
-
-      - name: "Fortluft"
-        state_topic: "hoval-gw/esp32/temperature/device1"
-        unit_of_measurement: "ºC"
-        icon: mdi:thermometer
-
-      - name: "Stufe"
-        state_topic: "hoval-gw/normal_lueftungs_modulation/status"
-        unit_of_measurement: "%"
-        qos: 0
-
-      - name: "Betriebswahl"
-        state_topic: "hoval-gw/betriebswahl_lueftung/status"
-        qos: 0
+        - name: Aussenluft
+          state_topic: hoval-gw/temperature_outside_air/status
+          qos: 0
+          unit_of_measurement: "ºC"
+          icon: mdi:thermometer
+        - name: Abluft
+          state_topic: hoval-gw/temperature_exhaust_air/status
+          qos: 0
+          unit_of_measurement: "ºC"
+          icon: mdi:home-thermometer
+        - name: Zuluft
+          state_topic: hoval-gw/esp32/temperature/device0
+          unit_of_measurement: "ºC"
+          icon: mdi:thermometer
+        - name: Fortluft
+          state_topic: hoval-gw/esp32/temperature/device1
+          unit_of_measurement: "ºC"
+          icon: mdi:thermometer
+        - name: Stufe
+          state_topic: hoval-gw/normal_lueftungs_modulation/status
+          unit_of_measurement: "%"
+          qos: 0
+        - name: Betriebswahl
+          state_topic: hoval-gw/betriebswahl_lueftung/status
+          qos: 0
 
     input_number:
       level:
@@ -76,7 +70,6 @@ spec:
         max: 100
         step: 1
         unit_of_measurement: "%"
-
       economy_level:
         name: Sparstufe
         min: 0
@@ -89,9 +82,9 @@ spec:
         name: Betriebswahl
         icon: mdi:cog
         options:
-          - "Standby"
-          - "Konstant"
-          - "Sparbetrieb"
+          - Standby
+          - Konstant
+          - Sparbetrieb
 ---
 apiVersion: ha.homeassistant.io/v1
 kind: HomeAssistant
@@ -104,8 +97,10 @@ spec:
   storage:
     size: 5Gi
     storageClassName: openebs-hostpath
-    # Keep the PVC (home-assistant-data) if the CR is ever deleted or pruned.
+    # No ownerReference: the PVC (home-assistant-data) survives deleting or
+    # pruning this CR.
     retainPVC: true
+  # Service "home-assistant" (named after the CR), used by httproute.yaml.
   service:
     type: ClusterIP
     port: 8123
@@ -115,7 +110,8 @@ spec:
       memory: 500M
     limits:
       memory: 1000M
-  # Onboarding is done by hand: "Restore from backup" with the backup of the old
-  # app-template instance. The operator's API token comes from an ExternalSecret.
+  # Onboarding is done by hand ("Restore from backup" with the backup of the old
+  # app-template instance). The operator's API token comes from the Secret
+  # home-assistant-homeassistant-api-token (see ../extensions).
   bootstrap:
     enabled: false
