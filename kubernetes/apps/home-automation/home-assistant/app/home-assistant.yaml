@@ -1,0 +1,96 @@
+---
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistantConfiguration
+metadata:
+  name: home-assistant
+spec:
+  homeAssistantRef:
+    name: home-assistant
+  reloadStrategy: auto
+  configuration: |
+    default_config:
+
+    http:
+      use_x_forwarded_for: true
+      trusted_proxies:
+        - 109.205.183.14
+        - 127.0.0.1
+        - ::1
+
+    tts:
+      - platform: google_translate
+
+    mqtt:
+      sensor:
+        - name: Aussenluft
+          state_topic: hoval-gw/temperature_outside_air/status
+          qos: 0
+          unit_of_measurement: "ºC"
+          icon: mdi:thermometer
+        - name: Abluft
+          state_topic: hoval-gw/temperature_exhaust_air/status
+          qos: 0
+          unit_of_measurement: "ºC"
+          icon: mdi:home-thermometer
+        - name: Zuluft
+          state_topic: hoval-gw/esp32/temperature/device0
+          unit_of_measurement: "ºC"
+          icon: mdi:thermometer
+        - name: Fortluft
+          state_topic: hoval-gw/esp32/temperature/device1
+          unit_of_measurement: "ºC"
+          icon: mdi:thermometer
+        - name: Stufe
+          state_topic: hoval-gw/normal_lueftungs_modulation/status
+          unit_of_measurement: "%"
+          qos: 0
+        - name: Betriebswahl
+          state_topic: hoval-gw/betriebswahl_lueftung/status
+          qos: 0
+
+    input_number:
+      level:
+        name: Stufe
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+      economy_level:
+        name: Sparstufe
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+
+    input_select:
+      select_mode:
+        name: Betriebswahl
+        icon: mdi:cog
+        options:
+          - Standby
+          - Konstant
+          - Sparbetrieb
+---
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistant
+metadata:
+  name: home-assistant
+spec:
+  # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
+  version: 2026.12.2
+  timezone: Europe/Berlin
+  storage:
+    size: 5Gi
+    storageClassName: openebs-hostpath
+    retainPVC: true
+  service:
+    type: ClusterIP
+    port: 8123
+  resources:
+    requests:
+      cpu: 100m
+      memory: 500M
+    limits:
+      memory: 1000M
+  bootstrap:
+    enabled: false
