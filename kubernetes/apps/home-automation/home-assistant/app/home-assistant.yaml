@@ -94,3 +94,9 @@ spec:
       memory: 1000M
   bootstrap:
     enabled: false
+    # The operator creates its own HA admin and keeps its token in tokenSecretName.
+    # The token in home-assistant-homeassistant-api-token (external-secret.yaml) is
+    # only used once, to provision that account.
+    operatorAccount:
+      mode: dedicated
+      tokenSecretName: home-assistant-operator-token
