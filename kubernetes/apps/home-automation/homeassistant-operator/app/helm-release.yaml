@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: homeassistant-operator
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: homeassistant-operator
+  maxHistory: 2
+  install:
+    # The CRDs ship in the chart's crds/ dir, which Helm never upgrades on its own.
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  # Values link: https://przemekhys.github.io/homeassistant-operator/reference/helm-values/
+  values:
+    # Namespaced RBAC only; an empty list means a (deprecated) cluster-wide binding.
+    watchNamespaces:
+      - home-automation
