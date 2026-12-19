@@ -1,17 +1,4 @@
 ---
-# Reference: https://przemekhys.github.io/homeassistant-operator/reference/api/
-#
-# The operator renders `configuration` into a ConfigMap mounted at
-# /config/configuration.yaml (edits inside the pod are reverted) and:
-# - appends `automation/scene/script: !include <x>.yaml` when missing,
-# - on HA 2026.8+ applies `http:` through the HA API and leaves it out of the
-#   file (fixes the http `deprecated_yaml` repair; YAML http stops working in
-#   2027.2),
-# - keeps custom tags (!include, !secret) as it edits the YAML as a node tree.
-# Of the typed sections only `recorder` is rendered in v1.8.0; `http`, `logger`
-# and `mqtt` are accepted but ignored, so those stay in the raw configuration.
-# The MQTT broker itself is a UI config entry restored from the backup; only
-# the YAML-defined MQTT entities live here.
 apiVersion: ha.homeassistant.io/v1
 kind: HomeAssistantConfiguration
 metadata:
@@ -24,7 +11,6 @@ spec:
     default_config:
 
     http:
-      # Requests arrive through the Cilium gateway on the node.
       use_x_forwarded_for: true
       trusted_proxies:
         - 109.205.183.14
@@ -34,7 +20,6 @@ spec:
     tts:
       - platform: google_translate
 
-    # Hoval ventilation (hoval-gw publishes to EMQX)
     mqtt:
       sensor:
         - name: Aussenluft
@@ -97,10 +82,7 @@ spec:
   storage:
     size: 5Gi
     storageClassName: openebs-hostpath
-    # No ownerReference: the PVC (home-assistant-data) survives deleting or
-    # pruning this CR.
     retainPVC: true
-  # Service "home-assistant" (named after the CR), used by httproute.yaml.
   service:
     type: ClusterIP
     port: 8123
@@ -110,8 +92,5 @@ spec:
       memory: 500M
     limits:
       memory: 1000M
-  # Onboarding is done by hand ("Restore from backup" with the backup of the old
-  # app-template instance). The operator's API token comes from the Secret
-  # home-assistant-homeassistant-api-token (see ../extensions).
   bootstrap:
     enabled: false
