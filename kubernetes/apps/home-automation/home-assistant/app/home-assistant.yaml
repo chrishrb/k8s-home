@@ -93,11 +93,12 @@ spec:
     limits:
       memory: 1000M
   bootstrap:
-    # Must be true for the dedicated account to be managed at all. The instance is
-    # already onboarded (restored data), so the operator skips onboarding and uses
-    # the token in home-assistant-homeassistant-api-token (external-secret.yaml)
-    # once, to provision its own HA admin. It keeps that admin's token in
-    # tokenSecretName. No owner credentials are needed for this.
+    # Must be true for the dedicated account to be managed at all. The instance was
+    # onboarded by hand (restored data), so the operator skipped onboarding. Its own
+    # HA admin was provisioned once from a temporary admin token (since revoked).
+    # The operator keeps that admin's token in tokenSecretName. Recovery via
+    # recoveryRequestID needs owner credentials (credentials.secretRef), which are
+    # not configured.
     enabled: true
     operatorAccount:
       mode: dedicated
