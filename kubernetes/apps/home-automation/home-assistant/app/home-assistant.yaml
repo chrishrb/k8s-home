@@ -1,0 +1,121 @@
+---
+# The operator renders this into a ConfigMap mounted at /config/configuration.yaml;
+# edits made inside the pod are reverted. On HA 2026.8+ it applies the `http:`
+# section through the HA API instead of writing it to the file.
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistantConfiguration
+metadata:
+  name: home-assistant
+spec:
+  homeAssistantRef:
+    name: home-assistant
+  configuration: |
+    # Loads default set of integrations. Do not remove.
+    default_config:
+
+    # Load frontend themes from the themes folder
+    frontend:
+      themes: !include_dir_merge_named themes
+
+    automation: !include automations.yaml
+    script: !include scripts.yaml
+    scene: !include scenes.yaml
+
+    http:
+      use_x_forwarded_for: true
+      trusted_proxies:
+        - 109.205.183.14
+        - 127.0.0.1
+        - ::1
+
+    # Text to speech
+    tts:
+      - platform: google_translate
+
+    ###########
+    ## Hoval ##
+    ###########
+    #
+    mqtt:
+      sensor:
+      - name: "Aussenluft"
+        state_topic: "hoval-gw/temperature_outside_air/status"
+        qos: 0
+        unit_of_measurement: "ºC"
+        icon: mdi:thermometer
+
+      - name: "Abluft"
+        state_topic: "hoval-gw/temperature_exhaust_air/status"
+        qos: 0
+        unit_of_measurement: "ºC"
+        icon: mdi:home-thermometer
+
+      - name: "Zuluft"
+        state_topic: "hoval-gw/esp32/temperature/device0"
+        unit_of_measurement: "ºC"
+        icon: mdi:thermometer
+
+      - name: "Fortluft"
+        state_topic: "hoval-gw/esp32/temperature/device1"
+        unit_of_measurement: "ºC"
+        icon: mdi:thermometer
+
+      - name: "Stufe"
+        state_topic: "hoval-gw/normal_lueftungs_modulation/status"
+        unit_of_measurement: "%"
+        qos: 0
+
+      - name: "Betriebswahl"
+        state_topic: "hoval-gw/betriebswahl_lueftung/status"
+        qos: 0
+
+    input_number:
+      level:
+        name: Stufe
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+
+      economy_level:
+        name: Sparstufe
+        min: 0
+        max: 100
+        step: 1
+        unit_of_measurement: "%"
+
+    input_select:
+      select_mode:
+        name: Betriebswahl
+        icon: mdi:cog
+        options:
+          - "Standby"
+          - "Konstant"
+          - "Sparbetrieb"
+---
+apiVersion: ha.homeassistant.io/v1
+kind: HomeAssistant
+metadata:
+  name: home-assistant
+spec:
+  # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
+  version: 2026.12.2
+  timezone: Europe/Berlin
+  storage:
+    size: 5Gi
+    storageClassName: openebs-hostpath
+    # Keep the PVC (home-assistant-data) if the CR is ever deleted or pruned.
+    retainPVC: true
+  service:
+    type: ClusterIP
+    port: 8123
+  resources:
+    requests:
+      cpu: 100m
+      memory: 500M
+    limits:
+      memory: 1000M
+  # Onboarding is done by hand: "Restore from backup" with the backup of the old
+  # app-template instance. The operator's API token comes from an ExternalSecret.
+  bootstrap:
+    enabled: false
