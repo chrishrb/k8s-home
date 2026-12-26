@@ -12,7 +12,7 @@ terraform {
     }
     sentry = {
       source  = "jianyuan/sentry"
-      version = "~> 0.19"
+      version = "~> 0.20"
     }
   }
 
